@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISS Overpass · Desktop simulator</title>
+<style><!-- style.css --></style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3.8Q6 2 8 3L21 11Q22.5 12 21 13L8 21Q6 22 6 20Z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 9a9 9 0 1 1 .6 8"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM17 10l5 5m0-5-5 5"/></symbol>
+  <symbol id="pass" viewBox="0 0 24 24"><path d="M2 18h20M4 15a8 8 0 0 1 14-5m1.5 3 .5 2"/><circle cx="16" cy="7.5" r="2.7" fill="currentColor"/></symbol>
+ </defs>
+</svg>
+<main>
+ <header>
+  <div class="brand"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="14"/><ellipse cx="23" cy="23" rx="23" ry="7" transform="rotate(-39 23 23)"/><circle cx="38" cy="10" r="3.7" fill="currentColor" stroke="none"/></svg><h1>ISS Overpass</h1><span>Simulator</span></div>
+  <div class="clock"><span id="date"></span><time id="clock"></time><span id="zone"></span></div>
+ </header>
+ <div class="toolbar">
+  <label class="control choose"><svg><use href="#pass"/></svg><select id="scene" aria-label="Historical pass"></select><svg><use href="#arrow"/></svg></label>
+  <div class="modes" role="group" aria-label="Tracking mode">
+   <button data-mode="hybrid" title="All passes with viewing alerts">Hybrid</button>
+   <button data-mode="visual" title="Viewing windows only">Visual</button>
+   <button data-mode="orbital" title="All geometric passes and alerts">Orbital</button>
+  </div>
+  <label class="control audio"><svg><use id="speaker" href="#mute"/></svg><select id="audio" aria-label="Buzzer settings"><option value="off">Sound off</option><option value="respect">Pi settings</option><option value="preview">Preview tones</option></select><svg><use href="#arrow"/></svg></label>
+ </div>
+ <div class="grid">
+  <section class="instrument" aria-label="Virtual ISS tracker">
+   <div class="space">
+    <canvas id="stars" aria-hidden="true"></canvas><div class="earth"></div>
+    <!-- station.svg -->
+    <div id="state"><i></i><span></span></div><div class="norad">NORAD 25544</div>
+   </div>
+   <div class="case">
+    <i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+    <div class="screen"><div id="oled"><div id="first"></div><div id="second"></div></div></div>
+    <div id="leds" aria-label="Nine LED outputs"></div>
+   </div>
+  </section>
+  <section class="plot card">
+   <div class="plot-head"><h2>Sky track</h2><span id="view"></span></div>
+   <svg id="sky" role="img" aria-label="Pass track as seen looking up, north at top, east to the left" viewBox="0 0 300 274">
+    <defs><radialGradient id="skyfill"><stop stop-color="#1a2b38"/><stop offset="1" stop-color="#101921"/></radialGradient></defs>
+    <g transform="translate(150 137)">
+     <circle r="110" fill="url(#skyfill)" stroke="#425262" />
+     <g fill="none" stroke="#344351" stroke-width="1" stroke-dasharray="3 4">
+      <circle r="73.33"/><circle r="36.67"/><path d="M0 -110V110M-110 0H110M-78 -78 78 78M78 -78 -78 78"/>
+     </g>
+     <g id="ticks"></g>
+     <g text-anchor="middle" class="directions"><text y="-118">N</text><text y="132">S</text><text x="-127" y="5">E</text><text x="127" y="5">W</text></g>
+     <g class="degrees"><text x="5" y="-76">30°</text><text x="5" y="-39">60°</text></g>
+     <g id="path"></g>
+     <g id="marker"><circle r="11" fill="#73ffe4" opacity=".16"/><circle r="5" fill="#7dfbdf" stroke="#fff" stroke-width="1.6"/></g>
+    </g>
+   </svg>
+   <div class="legend"><span>Full pass</span><span>Viewing window</span></div>
+   <div class="metrics">
+    <div>Azimuth<strong id="az"></strong></div>
+    <div>Elevation<strong id="el"></strong></div>
+    <div>Range<strong id="km"></strong></div>
+   </div>
+  </section>
+ </div>
+ <section class="card playback" aria-label="Replay controls">
+  <div class="controls">
+   <button id="toggle" aria-label="Play"><svg><use href="#play"/></svg></button>
+   <button id="restart" title="Restart" aria-label="Restart"><svg><use href="#reset"/></svg></button>
+   <label class="control speed"><select id="speed" aria-label="Replay speed"><option value="demo">30 s demo</option><option value="1">1×</option><option value="10">10×</option><option value="60">60×</option><option value="300">300×</option><option value="600">600×</option></select><svg><use href="#arrow"/></svg></label>
+   <span id="cue" role="status"></span>
+   <button id="demo"><svg><use href="#play"/></svg>Run 30 s demo</button>
+  </div>
+  <div class="rail">
+   <div class="track"><div id="flight"></div><div id="good"></div><div id="elapsed"></div><div id="knob"></div></div>
+   <input id="seek" type="range" aria-label="Replay position" min="0" max="10000" step="1">
+  </div>
+  <div id="jumps"></div>
+ </section>
+ <footer><span id="note"></span><span id="status"></span></footer>
+</main>
+<script type="application/json" id="data"><!-- replay --></script>
+<script><!-- player.js --></script>
+</body>
+</html>

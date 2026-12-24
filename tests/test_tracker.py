@@ -14,9 +14,7 @@ import iss_tracker as tracker
 import orbit
 
 # Historical ISS sample from https://rhodesmill.org/skyfield/earth-satellites.html
-CSV = """OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT
-ISS (ZARYA),1998-067A,2024-05-06T19:53:04.999776,15.50957674,.000358,51.6393,160.4574,140.6673,205.7250,0,U,25544,999,45212,.0002731,.00015698,0
-"""
+CSV = (Path(__file__).resolve().parents[1] / "simulator" / "iss-2024.csv").read_text()
 NOW = datetime(2024, 5, 6, 20, tzinfo=timezone.utc)
 HOUR = timedelta(hours=1)
 
