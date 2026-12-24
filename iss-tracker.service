@@ -1,0 +1,15 @@
+[Unit]
+Description=LEGO ISS overpass tracker
+After=network.target time-sync.target
+
+[Service]
+Type=simple
+User=username
+WorkingDirectory=/home/username/iss-lego-overpass
+ExecStart=/home/username/iss-lego-overpass/venv/bin/python -u /home/username/iss-lego-overpass/iss_tracker.py
+Restart=on-failure
+RestartSec=30s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
