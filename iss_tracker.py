@@ -296,4 +296,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--simulate" in sys.argv or "--demo" in sys.argv:
+        from simulator import launch
+
+        launch([arg for arg in sys.argv[1:] if arg != "--simulate"])
+    else:
+        main()

@@ -27,3 +27,18 @@ jobs:
               -e "s|/home/username/iss-lego-overpass|$PWD|g" \
               -e "s|^User=username$|User=$(id -un)|" iss-tracker.service > /tmp/iss-tracker.service
           systemd-analyze verify /tmp/iss-tracker.service
+      - name: Build standalone desktop replay
+        run: |
+          node --check simulator/player.js
+          python -m simulator --no-open
+          sha256sum ISS-Simulator.html
+      - name: Check that the desktop replay opens at the peak
+        run: |
+          google-chrome --headless --disable-gpu --dump-dom "file://$PWD/ISS-Simulator.html" > "$RUNNER_TEMP/simulator.html"
+          grep -q '<span>OVERHEAD</span>' "$RUNNER_TEMP/simulator.html"
+          grep -q 'class="bulb on" ' "$RUNNER_TEMP/simulator.html"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISS-Simulator
+          path: ISS-Simulator.html
+          if-no-files-found: error

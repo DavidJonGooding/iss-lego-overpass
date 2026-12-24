@@ -6,6 +6,34 @@ Three banks of LEDs count down to a pass. A small OLED shows where to look and a
 
 ---
 
+## Desktop simulator
+
+Try the tracker on macOS, Windows or Linux without GPIO, a server or a live data feed. For a ready-to-open copy, download **ISS-Simulator** from the **Artifacts** section of a successful GitHub Actions run with the simulator build. Unzip it and open `ISS-Simulator.html` in your browser.
+
+### Build it locally
+
+From the repository root, activate a Python 3.11+ virtual environment and run the following. The desktop build only needs the orbit libraries and time zone data.
+
+```bash
+python -m pip install -r requirements-desktop.txt
+python -m simulator
+```
+
+The command generates `ISS-Simulator.html` and opens it in your default browser. You can reopen the HTML file offline. Use `python -m simulator --demo` to start a 30-second tour, `--speed 60` to start at 60×, or `--no-open` to build without launching. The Pi entry point also accepts `python iss_tracker.py --simulate`.
+
+### Explore a pass
+
+- The replay opens paused near the highest pass. Select **Run 30 s demo** to see the countdown, rise, peak and set. The scrubber gives the overpass more space than the hour before it. The numbered speeds advance at a constant rate.
+- Choose a pass and switch between Hybrid, Visual and Orbital. The virtual LEDs and OLED follow the selected mode. The sky chart always shows the full geometric track, looking up with east on the left. Mint marks the potential viewing window.
+- Use the time shortcuts, drag the scrubber, or press Space to play and pause and the arrow keys to step ten seconds when the page has focus. Seeking does not trigger skipped alerts.
+- Sound starts off. **Pi settings** honours the configured quiet hours. The sample viewing windows are overnight, so use **Preview tones** to hear the warning and acquisition cues regardless of muting. This only affects playback. At accelerated speeds the final-minute light flashes at a comfortable one cycle per real second.
+
+The default build uses the [historical Skyfield ISS record](https://rhodesmill.org/skyfield/earth-satellites.html) for 6–8 May 2024 and the example location. The tracker computes the panel output for each second, including half-second changes during the flashing countdown. The station illustration is static. The sky chart, telemetry and panel follow the replay.
+
+To test your own location and alert settings, run `python -m simulator --config config.toml`. The sample dates stay fixed. The exported file contains the resulting sky tracks and time zone, so only share builds you intend to make public. The simulator does not read or change the Pi's orbital cache.
+
+---
+
 ## How it works
 
 The Raspberry Pi downloads [CelesTrak GP data](https://celestrak.org/NORAD/documentation/gp-data-formats.php) for NORAD 25544 in CSV format. Skyfield calculates rise, culmination and set locally for the next 48 hours. The tracker includes any qualifying pass already in progress when it starts or refreshes. No API key is needed.
