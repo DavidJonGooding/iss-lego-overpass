@@ -32,6 +32,11 @@ jobs:
           node --check simulator/player.js
           python -m simulator --no-open
           sha256sum ISS-Simulator.html
+      - name: Check that the desktop replay opens at the peak
+        run: |
+          google-chrome --headless --disable-gpu --dump-dom "file://$PWD/ISS-Simulator.html" > "$RUNNER_TEMP/simulator.html"
+          grep -q '<span>OVERHEAD</span>' "$RUNNER_TEMP/simulator.html"
+          grep -q 'class="bulb on" ' "$RUNNER_TEMP/simulator.html"
       - uses: actions/upload-artifact@v4
         with:
           name: ISS-Simulator

@@ -109,7 +109,7 @@ function choose(i){
     button.onclick=()=>seek(t);
     $("jumps").append(button);
   }
-  setPlaying(false);seek(scene.peak);
+  seek(scene.peak);setPlaying(false);
 }
 function frameAt(frames,t){
   let lo=0,hi=frames.length;
