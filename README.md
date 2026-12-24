@@ -2,7 +2,7 @@
 
 A Raspberry Pi project that sits alongside the **Lego ISS 21321** model and lights up when the International Space Station is about to pass over your home.
 
-Three banks of LEDs indicate pass status. A small OLED shows the next pass and a buzzer announces the warning and rise. These are geometric passes, including daylight passes and those in Earth's shadow.
+Three banks of LEDs count down to a pass. A small OLED shows where to look and a buzzer can alert you when the ISS is likely to be visible.
 
 ---
 
@@ -10,14 +10,31 @@ Three banks of LEDs indicate pass status. A small OLED shows the next pass and a
 
 The Raspberry Pi downloads [CelesTrak GP data](https://celestrak.org/NORAD/documentation/gp-data-formats.php) for NORAD 25544 in CSV format. Skyfield calculates rise, culmination and set locally for the next 48 hours. The tracker includes any qualifying pass already in progress when it starts or refreshes. No API key is needed.
 
-| LED colour | Meaning |
-|---|---|
-| Three red | No qualifying pass within the next hour |
-| Centre red only | Orbital data unavailable or expired. Check the log. |
-| Three amber | A qualifying pass starts within 60 minutes |
-| Three green | The ISS is above the geometric horizon on a qualifying pass |
+### Choose what to track
 
-The tracker filters passes by **peak** elevation. Green covers the whole pass from 0° rise to 0° set. The display uses the Pi's local time. It shows the day and time while idle, peak elevation and duration during the warning, then the remaining time during the pass. The buzzer sounds twice on the transition from idle to amber and once when entering green, including overnight.
+| Mode in `config.toml` | LEDs and OLED | Buzzer |
+|---|---|---|
+| `hybrid` (default) | Full passes, with viewing times on the OLED | Viewing windows only |
+| `visual` | Viewing windows only | Viewing windows only |
+| `orbital` | Full passes, including daytime and eclipse | Full passes |
+
+A **full pass** runs from rise to set at 0° elevation and must reach a peak of at least 20° by default. A **viewing window** is a continuous part of a qualifying pass when the ISS is sunlit, at least 10° above the horizon and the Sun is at least 6° below the horizon. The default minimum window is 60 seconds. The ISS can enter or leave Earth's shadow partway through a pass.
+
+The tracker samples these conditions once per second with [Skyfield](https://rhodesmill.org/skyfield/earth-satellites.html) and the DE421 ephemeris installed with `skyfield-data`. A predicted window is a chance to see the ISS. Cloud, local obstructions and apparent brightness are outside this model.
+
+### Reading the display
+
+| LEDs | Meaning |
+|---|---|
+| Three red | Nothing due within an hour |
+| Centre red only | No usable orbital data. Check the log. |
+| One, two, then three amber | At most 60, 30, then 10 minutes to go |
+| Flashing amber | Final minute |
+| Left green, all green, right green | First part, around peak elevation, then last part |
+
+The green sequence shows progress through the selected interval. The OLED shows compass directions for the start and end, peak elevation and duration. While tracking, it updates the live compass bearing, azimuth in degrees clockwise from north and elevation every second. In Hybrid mode the lower line rotates through pass and viewing details. A pass with no remaining viewing window stays green until set.
+
+The default alerts are a double beep 10 minutes and 1 minute before acquisition, then one longer beep at acquisition. In Hybrid and Visual modes these times refer to the **start of the viewing window**, even if the LEDs are already green. Quiet hours run from 22:00 to 08:00 local time. Muted cues are skipped.
 
 ---
 
@@ -110,15 +127,12 @@ pip install -r requirements.txt
 
 ### 4. Set your location
 
-Open `iss_tracker.py` and edit the coordinates at the top of the file:
-
-```python
-LAT = 51.76      # Positive north
-LON = -0.23      # Negative west
-ALTITUDE_M = 55  # Metres
+```bash
+cp -n config.example.toml config.toml
+nano config.toml
 ```
 
-You can find your coordinates from [Google Maps](https://maps.google.com) - right-click your location and the coordinates appear at the top of the context menu. The elevation can be an estimate, but for accurate readings try [this tool](https://www.freemaptools.com/elevation-finder.htm).
+Set latitude (positive north), longitude (positive east), altitude in metres and local time zone. The tracker reads `config.toml` next to the script. Git ignores this file to keep your coordinates local. Without it the tracker uses the example settings.
 
 ### 5. Run it
 
@@ -129,7 +143,7 @@ python3 iss_tracker.py
 
 The first run needs internet access. The log should show the orbital epoch and the number of qualifying passes. To stop, press Ctrl+C. Stop the interactive copy before starting the service.
 
-**Upgrading from the original script** — update the whole checkout, including `orbit.py`, and reinstall the requirements. Verify the wiring first. The tracker now drives all nine LEDs. It ignores old `iss.tle` files.
+**Upgrading from v1.1** — stop the service and copy any custom location from the old script before updating. Update the whole checkout, activate the virtual environment, reinstall `requirements.txt` and move your settings into `config.toml` as above. Python 3.11 or newer is required. The v1.1 wiring, cache and systemd service still work. Restart with `sudo systemctl restart iss-tracker`.
 
 ---
 
@@ -177,19 +191,20 @@ sudo systemctl disable iss-tracker   # also stop it starting on next boot
 
 ## Configuration
 
-Set your location and pass preferences near the top of `iss_tracker.py`:
+Edit [config.example.toml](config.example.toml) in your local copy named `config.toml`. Restart the tracker after changes. Omitted keys take their defaults. Unknown keys or invalid values stop startup with a message.
 
-| Setting | Default | Description |
+| Setting | Default | Purpose |
 |---|---|---|
-| `LAT` | 51.76 | Your latitude |
-| `LON` | -0.23 | Your longitude |
-| `ALTITUDE_M` | 55 | Your altitude in metres |
-| `UPCOMING_WINDOW_S` | 3600 | How far ahead to trigger amber (seconds) |
-| `MIN_ELEVATION_DEG` | 20 | Ignore passes below this max elevation |
-
-Raising `MIN_ELEVATION_DEG` to 30 or 40 selects higher passes. This does not change the elevation used for rise and set.
-
----
+| `latitude`, `longitude`, `altitude_m` | 51.76, −0.23, 55 | Observer location |
+| `timezone` | `"Europe/London"` | IANA zone for display and quiet hours, including daylight saving |
+| `mode` | `"hybrid"` | `"orbital"`, `"visual"` or `"hybrid"` |
+| `min_peak_deg` | 20 | Minimum peak of the full pass in every mode |
+| `horizon_deg` | 10 | Minimum instantaneous elevation for viewing |
+| `max_sun_deg` | −6 | Maximum solar elevation for viewing |
+| `min_visible_seconds` | 60 | Minimum continuous viewing time |
+| `sound` | `true` | Set to `false` for silent operation |
+| `quiet_start`, `quiet_end` | `"22:00"`, `"08:00"` | Local 24-hour times. Equal times disable quiet hours. |
+| `alerts_minutes` | `[10, 1, 0]` | Whole minutes before acquisition from 0 to 60. Use `[0]` for acquisition only. |
 
 ## Data and offline operation
 
@@ -203,8 +218,6 @@ Connection failures trigger another attempt after five minutes. A non-200 HTTP r
 
 Check `journalctl -u iss-tracker -n 50`, network access, the system clock and whether the service user can write the cache. No alerts sound without usable data.
 
-
-
 **OLED not found**
 ```
 WARNING OLED unavailable, continuing with LEDs: ...
@@ -212,7 +225,7 @@ WARNING OLED unavailable, continuing with LEDs: ...
 Make sure I2C is enabled (`sudo raspi-config`) and the four OLED wires are correct. Run `i2cdetect -y 1` - you should see `3c` appear in the grid.
 
 **No passes found**
-The current 48-hour window has no qualifying passes. Check your location and peak elevation filter. If the OLED instead shows `No orbital data`, check the log.
+The current 48-hour window has no qualifying passes. In Visual mode, `No windows found` means none met all viewing criteria. Check your location and thresholds. If the OLED shows `No orbital data`, check the log.
 
 **LEDs not lighting**
 Double-check the resistor is between the GPIO pin and the LED anode (long leg), and the cathode (short leg) goes to GND. Use a quick Python snippet to test individual pins:
@@ -236,7 +249,7 @@ sudo usermod -aG gpio,i2c "$USER"
 From the checkout on a Pi or desktop with Python 3.11 or newer, run the following in an activated virtual environment.
 
 ```bash
-python -m pip install 'skyfield>=1.54,<2' 'requests>=2.31,<3'
+python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
@@ -245,7 +258,6 @@ The tests use a historical ISS record, simulated GPIO and mocked HTTP. On the Pi
 ## Ideas for future development
 
 - **3D-printed plinth** - enclosure and lid for the LEGO stand. CAD files are planned.
-
 - **RTL-SDR radio recording** - automatically record the ISS on 145.800 MHz FM during passes using a cheap USB SDR dongle
 - **SSTV image capture** - decode slow-scan TV images transmitted by the ISS during special events
 - **Web dashboard** - Flask app serving a local page with ground track map and pass history

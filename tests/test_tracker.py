@@ -135,7 +135,7 @@ class PassTests(unittest.TestCase):
             self.assertEqual(tracker.select_pass([p], when)[0], expected)
         self.assertEqual(tracker.select_pass([], NOW), ("IDLE", None))
         self.assertEqual(tracker.select_pass(None, NOW), ("UNAVAILABLE", None))
-        self.assertIn("No orbital data", tracker.display_lines("UNAVAILABLE", None, NOW))
+        self.assertIn("No orbital data", tracker.display_lines("UNAVAILABLE", None, None, NOW, None))
 
 
 class HardwareTests(unittest.TestCase):
@@ -144,17 +144,17 @@ class HardwareTests(unittest.TestCase):
         hardware = tracker.Hardware(gpio)
         hardware.beep = Mock()
         with patch("iss_tracker.time.sleep"):
-            for state, expected in (
-                ("UNAVAILABLE", {27}), ("IDLE", {17, 27, 22}),
-                ("UPCOMING", {5, 6, 13}), ("OVERHEAD", {19, 26, 21}),
+            for pins, expected, cue in (
+                ((tracker.RED[1],), {27}, None), (tracker.RED, {17, 27, 22}, None),
+                (tracker.AMBER, {5, 6, 13}, 10), (tracker.GREEN, {19, 26, 21}, 0),
             ):
                 gpio.reset_mock()
-                hardware.update(state, None, NOW)
-                hardware.update(state, None, NOW)
+                hardware.update(pins, (), cue)
+                hardware.update(pins, (), None)
                 self.assertEqual(gpio.output.call_count, 9)
                 high = {c.args[0] for c in gpio.output.call_args_list if c.args[1]}
                 self.assertEqual(high, expected)
-                if state in ("IDLE", "UNAVAILABLE"):
+                if cue is None:
                     hardware.beep.assert_not_called()
         self.assertEqual(hardware.beep.call_count, 3)
 
@@ -163,9 +163,9 @@ class HardwareTests(unittest.TestCase):
         hardware.oled = Mock()
         hardware.canvas = Mock(side_effect=OSError("I2C disconnected"))
         with self.assertLogs("iss_tracker", "WARNING"):
-            hardware.update("IDLE", None, NOW)
+            hardware.update(tracker.RED, ("idle", ""), None)
         self.assertIsNone(hardware.oled)
-        hardware.update("UNAVAILABLE", None, NOW)
+        hardware.update((27,), ("error", ""), None)
         self.assertEqual(hardware.gpio.output.call_count, 18)
         hardware.cleanup()
         hardware.gpio.cleanup.assert_called_once()

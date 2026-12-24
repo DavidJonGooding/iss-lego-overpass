@@ -35,8 +35,14 @@ def parse_iss(text, ts, now):
         and 0 <= float(row["ECCENTRICITY"]) < 0.05
     ):
         raise ValueError("Implausible ISS orbit")
-    for key in ("RA_OF_ASC_NODE", "ARG_OF_PERICENTER", "MEAN_ANOMALY",
-                "BSTAR", "MEAN_MOTION_DOT", "MEAN_MOTION_DDOT"):
+    for key in (
+        "RA_OF_ASC_NODE",
+        "ARG_OF_PERICENTER",
+        "MEAN_ANOMALY",
+        "BSTAR",
+        "MEAN_MOTION_DOT",
+        "MEAN_MOTION_DDOT",
+    ):
         if not math.isfinite(float(row[key])):
             raise ValueError(f"Invalid {key}")
     satellite = EarthSatellite.from_omm(ts, row)
@@ -110,7 +116,8 @@ class OrbitSource:
             self.next_download = None
             log.error(
                 "CelesTrak HTTP %s. Downloads paused until restart. Check %s",
-                response.status_code, URL,
+                response.status_code,
+                URL,
             )
             return
         try:
@@ -135,6 +142,8 @@ class Pass:
     peak: datetime
     end: datetime
     elevation: float
+    start_az: float
+    end_az: float
 
 
 def predict_passes(satellite, observer, now, min_elevation):
@@ -161,9 +170,13 @@ def predict_passes(satellite, observer, now, min_elevation):
         elif event == 2 and rise is not None:
             end = t.utc_datetime()
             if (
-                peak is not None and elevation >= min_elevation
-                and now < end and rise < now + LOOKAHEAD
+                peak is not None
+                and elevation >= min_elevation
+                and now < end
+                and rise < now + LOOKAHEAD
             ):
-                passes.append(Pass(rise, peak, end, elevation))
+                edges = ts.from_datetimes([rise, end])
+                az = difference.at(edges).altaz()[1].degrees
+                passes.append(Pass(rise, peak, end, elevation, az[0], az[1]))
             rise = None
     return passes

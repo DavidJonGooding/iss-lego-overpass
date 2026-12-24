@@ -1,0 +1,20 @@
+# Copy to config.toml and edit locally. Restart after changes.
+latitude = 51.76
+longitude = -0.23
+altitude_m = 55
+timezone = "Europe/London"
+
+# orbital = all passes, visual = viewing windows only,
+# hybrid = all passes on the LEDs with alerts for viewing windows only.
+mode = "hybrid"
+min_peak_deg = 20
+horizon_deg = 10
+max_sun_deg = -6
+min_visible_seconds = 60
+
+# Times are local. Set equal start and end times to disable quiet hours.
+sound = true
+quiet_start = "22:00"
+quiet_end = "08:00"
+# Minutes before acquisition. 0 is the moment of acquisition.
+alerts_minutes = [10, 1, 0]
