@@ -5,6 +5,7 @@ import unittest
 from dataclasses import replace
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 from skyfield.api import load, wgs84
 
@@ -175,6 +176,36 @@ class VisibilityTests(unittest.TestCase):
         self.assertEqual(self.views([self.passes[4]]), [])  # wholly eclipsed
         self.assertEqual(self.views([self.passes[3]]), [])  # sky too bright
         self.assertTrue(self.views([self.passes[3]], replace(CONFIG, max_sun_deg=0)))
+
+    def test_forecast_routes_alerts_to_the_right_acquisition(self):
+        source = Mock(next_download=None, expiry=NOW + timedelta(days=7))
+        source.refresh.return_value = self.satellite
+        with patch("iss_tracker.datetime") as clock:
+            clock.now.return_value = NOW
+            schedule, refresh = tracker.forecast(
+                source, self.observer, self.eph, CONFIG
+            )
+            orbital, _ = tracker.forecast(
+                source, self.observer, None, replace(CONFIG, mode="orbital")
+            )
+        self.assertEqual(refresh, NOW + 60 * MINUTE)
+        first = schedule.passes[0]
+        window = schedule.windows[0]
+        self.assertGreater(window.rise, first.end)
+        self.assertEqual(
+            tracker.targets(schedule, first.rise, "hybrid"), ("OVERHEAD", first, window)
+        )
+        self.assertEqual(
+            tracker.targets(orbital, first.rise, "orbital"), ("OVERHEAD", first, first)
+        )
+        self.assertEqual(
+            tracker.targets(schedule, window.rise, "visual"),
+            ("OVERHEAD", window, window),
+        )
+        self.assertEqual(
+            tracker.targets(schedule, window.rise, "hybrid"),
+            ("OVERHEAD", schedule.passes[1], window),
+        )
 
     def test_short_window_and_restart(self):
         p = self.passes[5]

@@ -1,7 +1,7 @@
 """Predict continuous observing windows, including partial eclipses."""
 
 from datetime import timedelta
-from pathlib import Path
+from importlib.resources import files
 
 import numpy as np
 from skyfield.api import load_file
@@ -10,10 +10,10 @@ from orbit import Pass
 
 
 def load_ephemeris():
-    # load_file never downloads data at runtime, even if the package is damaged.
-    from skyfield_data import get_skyfield_data_path
-
-    return load_file(str(Path(get_skyfield_data_path()) / "de421.bsp"))
+    # Only open DE421. The package also ships an unrelated IERS file, but
+    # OrbitSource uses Skyfield's built-in timescale instead of that file.
+    path = files("skyfield_data").joinpath("data", "de421.bsp")
+    return load_file(str(path))
 
 
 def intervals(mask):
