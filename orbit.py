@@ -146,13 +146,13 @@ class Pass:
     end_az: float
 
 
-def predict_passes(satellite, observer, now, min_elevation):
+def predict_passes(satellite, observer, now, min_elevation, *, lookahead=LOOKAHEAD):
     """Include an active pass and complete any rise just inside the far edge."""
     ts = satellite.epoch.ts
     times, events = satellite.find_events(
         observer,
         ts.from_datetime(now - MARGIN),
-        ts.from_datetime(now + LOOKAHEAD + MARGIN),
+        ts.from_datetime(now + lookahead + MARGIN),
         altitude_degrees=0.0,
     )
     passes = []
@@ -173,7 +173,7 @@ def predict_passes(satellite, observer, now, min_elevation):
                 peak is not None
                 and elevation >= min_elevation
                 and now < end
-                and rise < now + LOOKAHEAD
+                and rise < now + lookahead
             ):
                 edges = ts.from_datetimes([rise, end])
                 az = difference.at(edges).altaz()[1].degrees

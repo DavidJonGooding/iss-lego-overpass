@@ -6,6 +6,27 @@ Three banks of LEDs count down to a pass. A small OLED shows where to look and a
 
 ---
 
+## ISS Mission Control
+
+For a live view on a computer without the Pi, activate a Python 3.11+ virtual environment in the repository root. Copy `config.example.toml` to `config.toml` and edit the coordinates, elevation and time zone, or keep the example location by skipping the copy.
+
+```bash
+python -m pip install -r requirements-desktop.txt
+python -m dashboard
+```
+
+The browser opens [localhost](http://127.0.0.1:8766/) automatically. Use `--no-open` for a headless machine, `--port` to change the port and Ctrl+C to stop. Keep the default loopback address for personal use. The read-only page includes observer coordinates and has no authentication, so only change `--host` on a trusted network. No GPIO, buzzer or OLED is accessed.
+
+- **Ground track** shows the previous and next 45 minutes. Drag to pan, zoom or follow the ISS. The shaded footprint approximates the geometric horizon on a spherical Earth of radius 6,371 km. It ignores obstructions, refraction and lighting. Coastlines are rounded from [Natural Earth 1:110m land](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson) in the public domain.
+- **Observer sky** looks upwards with east on the left. Mint marks predicted viewing windows using your horizon, twilight, sunlight and minimum duration settings. Hover over the track for a time or click to preview that point. Outside a pass the chart shows the next qualifying track while the numbers describe the current position.
+- **Pass schedule** includes all passes meeting the minimum peak elevation, regardless of alert mode. Select a row to replay it, change speed, jump to peak or scrub. **Back to live** restores the current time. **Past 24 h** reconstructs passes from the current elements. All times use the configured time zone.
+- **Live prediction** propagates the tracker’s cached CelesTrak elements with SGP4. The server recomputes the schedule every 15 minutes and the browser interpolates between samples. It stops displaying live predictions after 30 minutes without a new snapshot or at orbit expiry, whichever comes first. Keep the computer clock accurate. Predictions near the end of the week can shift, especially after a manoeuvre.
+- **Optional clouds** are enabled with `python -m dashboard --clouds`. Once an hour this sends coordinates rounded to 0.1° to [Open-Meteo](https://open-meteo.com/en/terms) using its free non-commercial service. The percentage is total cloud cover at the forecast hour nearest peak. A dash means unavailable. Weather never changes the viewing windows or tracker alerts.
+
+### Offline dashboard
+
+Download **ISS-Mission-Control** from the artifacts of a successful GitHub Actions build, unzip it and open `ISS-Mission-Control.html`. Alternatively run `python -m dashboard --replay` locally or `python -m dashboard --export ISS-Mission-Control.html` to create a portable copy. These modes use the simulator’s historical ISS record with a fixed clock on 8 May 2024 and the example location. They make no network requests. Supply `--config config.toml` explicitly to use your own location offline. Exported pages include that location and time zone.
+
 ## Desktop simulator
 
 Try the tracker on macOS, Windows or Linux without GPIO, a server or a live data feed. For a ready-to-open copy, download **ISS-Simulator** from the **Artifacts** section of a successful GitHub Actions run with the simulator build. Unzip it and open `ISS-Simulator.html` in your browser.
@@ -288,7 +309,6 @@ The tests use a historical ISS record, simulated GPIO and mocked HTTP. On the Pi
 - **3D-printed plinth** - enclosure and lid for the LEGO stand. CAD files are planned.
 - **RTL-SDR radio recording** - automatically record the ISS on 145.800 MHz FM during passes using a cheap USB SDR dongle
 - **SSTV image capture** - decode slow-scan TV images transmitted by the ISS during special events
-- **Web dashboard** - Flask app serving a local page with ground track map and pass history
 - **NeoPixel upgrade** - replace discrete LEDs with a short WS2812B strip for smoother colour transitions
 
 ---
