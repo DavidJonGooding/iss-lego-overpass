@@ -42,3 +42,16 @@ jobs:
           name: ISS-Simulator
           path: ISS-Simulator.html
           if-no-files-found: error
+      - name: Build and check offline mission control
+        run: |
+          node --check dashboard/app.js
+          python -m dashboard --export ISS-Mission-Control.html
+          sha256sum ISS-Mission-Control.html
+          google-chrome --headless --disable-gpu --dump-dom "file://$PWD/ISS-Mission-Control.html" > "$RUNNER_TEMP/dashboard.html"
+          grep -q '>Historical replay</span>' "$RUNNER_TEMP/dashboard.html"
+          grep -q 'aria-label="Explore 8 May 2024' "$RUNNER_TEMP/dashboard.html"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISS-Mission-Control
+          path: ISS-Mission-Control.html
+          if-no-files-found: error

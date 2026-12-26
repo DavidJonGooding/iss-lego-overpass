@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISS Mission Control</title>
+<link rel="icon" href="data:,">
+<style><!-- style.css --></style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+ <symbol id="alt" viewBox="0 0 24 24"><path d="M4 20h16M12 16V3m-5 5 5-5 5 5M5 14h2m10 0h2"/></symbol>
+ <symbol id="vel" viewBox="0 0 24 24"><path d="M4 18a10 10 0 1 1 16 0H4Zm8-5 5-6M4 12h2m6-9v2m6 7h2"/><circle cx="12" cy="13" r="1"/></symbol>
+ <symbol id="range" viewBox="0 0 24 24"><path d="M4 14v6h6m4-16h6v6M4 20 20 4M4 4h6M4 4v6m16 4v6h-6"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+ <symbol id="fit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></symbol>
+</svg>
+<main>
+ <header>
+  <div class="title">
+   <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="24" ry="7.5" transform="rotate(-38 24 24)"/><circle cx="40" cy="11" r="3.4" fill="currentColor" stroke="none"/></svg>
+   <h1>ISS <span>Mission Control</span></h1>
+  </div>
+  <div class="time"><span id="source">Connecting</span><span id="date"></span><time id="clock"></time><span id="zone"></span></div>
+ </header>
+ <div id="notice" role="status">Preparing orbital data…</div>
+ <div id="board" hidden>
+  <section class="numbers" aria-label="Spacecraft telemetry">
+   <div><svg><use href="#alt"/></svg><div>Altitude<strong id="height"></strong></div></div>
+   <div><svg><use href="#vel"/></svg><div>Orbital speed<strong id="speed"></strong></div></div>
+   <div><svg><use href="#range"/></svg><div>Slant range<strong id="distance"></strong></div></div>
+   <div><svg><use href="#sun"/></svg><div>Illumination<strong id="sunlit"></strong></div></div>
+  </section>
+  <div class="grid">
+   <section class="card world">
+    <div class="panel"><h2>Ground track</h2><span id="coords"></span>
+     <div class="tools"><button id="follow" title="Centre on ISS" aria-label="Centre on ISS" aria-pressed="false"><svg><use href="#fit"/></svg></button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+    </div>
+    <canvas id="map" aria-label="Map of the ISS ground track and horizon footprint. Drag to pan."></canvas>
+    <div class="legend"><span class="line">Previous 45 min</span><span class="line future">Next 45 min</span><span class="observer">Observer</span><label><input type="checkbox" id="foot" checked> Footprint</label></div>
+   </section>
+   <section class="card local">
+    <div class="panel"><h2>Observer sky</h2><span id="status"></span></div>
+    <div id="skybox"><canvas id="sky" aria-label="Polar sky chart with east on the left"></canvas></div>
+    <div class="pointing"><div>Azimuth<b id="az"></b></div><div>Elevation<b id="el"></b></div><div>Direction<b id="bearing"></b></div></div>
+    <div id="window"></div>
+   </section>
+  </div>
+  <section id="transport" class="card">
+   <div class="row" id="controls">
+    <button id="play" aria-label="Play pass">▶</button><select id="rate" aria-label="Speed"><option value="1">1×</option><option value="10">10×</option><option value="30">30×</option><option value="60">60×</option></select>
+    <button id="rise"></button><input type="range" id="seek" min="0" step="1" aria-label="Pass time"><button id="end"></button>
+    <button id="peak">Jump to peak</button>
+   </div>
+   <div id="liveSummary"></div><button id="back">Back to live</button>
+  </section>
+  <section class="card schedule">
+   <div class="panel"><h2>Pass schedule</h2><span id="site"><svg><use href="#pin"/></svg><span></span></span>
+    <div class="tabs" role="group" aria-label="Filter schedule">
+     <button data-filter="all" aria-pressed="true">Next 7 days</button><button data-filter="visible">Viewing only</button><button data-filter="past">Past 24 h</button>
+    </div>
+   </div>
+   <div class="scroll">
+    <table><thead><tr><th>Local date</th><th>Rise</th><th>Peak</th><th>Set</th><th>Max elevation</th><th>Direction</th><th>Viewing window</th><th id="cloudHead">Cloud</th><th><span class="sr">Action</span></th></tr></thead><tbody></tbody></table>
+   </div>
+   <div id="empty" hidden></div>
+   <div class="fine"><span id="count"></span><span id="explain"></span></div>
+  </section>
+  <footer><span id="epoch"></span><span>SGP4 · <a href="https://celestrak.org/">CelesTrak</a> · <a href="https://naturalearthdata.com/">Natural Earth</a><a id="meteo" href="https://open-meteo.com/"> · Open-Meteo</a></span></footer>
+ </div>
+</main>
+<script type="application/json" id="land"><!-- land.json --></script>
+<script type="application/json" id="data"><!-- data --></script>
+<script><!-- app.js --></script>
+</body>
+</html>
